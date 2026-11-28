@@ -1510,7 +1510,7 @@ function _extractWikipediaCommonNames(text, trace) {
   // Sentence-open constructions:      R1, R2, R3, R4, R4b, R4c, R4d, R5, R5b, R5c, R33, R37, R38, R44, R53, R56, R57, R59, R60
   // "known as / called / referred to": R7, R8, R8b, R8c, R9, R10, R11, R11b, R11c, R11d, R11e,
   //                                    R15, R16, R21, R23, R24, R25, R25b, R26, R30, R39, R41, R43, R46, R58, R63, R65, R67, R68
-  // Parenthetical glosses:            R6, R6b, R6b2, R6c, R6d, R6e, R28, R29, R36, R47, R64, R72, R84
+  // Parenthetical glosses:            R6, R6b, R6b2, R6c, R6d, R6e, R28, R29, R36, R47, R64, R72, R84, R85
   // Common-name list constructions:   R12, R13, R14, R18, R19, R20, R32, R32b, R34, R35, R35b, R54
   // Misc / special-case:              R17, R22, R31, R40, R42, R45, R66, R69, R70, R71, R73, R74, R75, R81, R82, R83
   // No-ops (handled elsewhere):       R27, R40, R42, R45
@@ -1863,6 +1863,28 @@ function _extractWikipediaCommonNames(text, trace) {
     if (r6e) {
       const latinTail = (r6e[1].match(/[A-Za-zÀ-ÿ][\w''\u2019-]*(?:\s+[A-Za-zÀ-ÿ][\w''\u2019-]*)*$/) || [])[0];
       if (latinTail) caps.push({ rule: 'R6e', capture: latinTail });
+    }
+
+    // R85: family-rank restatement in a parenthetical — "Acanthaceae () is a
+    // family (the acanthus family) of dicotyledonous flowering plants" and
+    // "Podostemaceae (riverweed family), a family in the order Malpighiales".
+    // The gloss must be one bare family phrase ("<vernacular> family");
+    // " or "/" and " compounds ("(the mustard or cabbage family)"), Latin
+    // parens ("(Saururaceae)"), and descriptive asides are excluded. Shape
+    // (a) anchors the paren to the sentence-leading taxon name and requires
+    // the rank restatement "a family" after it; shape (b) requires the paren
+    // to follow an explicit "is/are a family", so species-article glosses
+    // like "in the family Brassicaceae (the mustard or cabbage family)" stay
+    // out.
+    const r85Gloss = /^(?:the\s+)?[a-zà-ÿ][\p{Script=Latin}''’.-]*(?:\s+[\p{Script=Latin}''’.-]+){0,3}\s+family$/u;
+    const r85a = sentence.match(/^[A-Z][\w''’.-]*(?:\s+[A-Z][\w''’.-]*){0,3}\s+\(([^()]+)\)\s*,?\s+(?:(?:is|was|are|were)\s+)?(?:a|an)\s+family\b/);
+    const r85b = sentence.match(/\b(?:is|was|are|were)\s+(?:a|an)\s+family\s+\(([^()]+)\)/);
+    for (const content of [r85a && r85a[1], r85b && r85b[1]]) {
+      if (!content) continue;
+      const gloss = content.trim();
+      if (r85Gloss.test(gloss) && !/\b(?:or|and|of)\b/.test(gloss)) {
+        caps.push({ rule: 'R85', capture: gloss });
+      }
     }
 
     // R84: region-tagged name list in a parenthetical — "It (achira in
