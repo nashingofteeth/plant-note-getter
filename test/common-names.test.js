@@ -451,7 +451,7 @@ const TESTS = [
     expected: ['fuchsias', 'fuchsia'],
   },
   {
-    name: 'Amaranthus (genus: "variants of the common name", archaic variant, indigenous name list, part/organ and pigment structures excluded)',
+    name: 'Amaranthus (genus: scientific lead rejected; "variants of the common name", archaic and macron variants, indigenous name list, part/organ and pigment structures excluded)',
     extract: `Amaranthus is a genus of plants commonly known as amaranths. Some species are known by variants of the common name "pigweed". Some members are annual and others are perennial.
 There are 75 recognized species in the genus, some monoecious and some dioecious. The name amaranth was originally applied to the closely related genus Celosia. Amaranthus is cosmopolitan in tropical regions. Some species are cultivated as leaf vegetables, pseudocereals (with amaranth grain being collected), and ornamental plants.
 
@@ -473,11 +473,16 @@ In Brazil, green amaranth is often consumed with rice and beans. In the Caribbea
 
 
 == Dyes ==
-The flowers of the 'Hopi Red Dye' amaranth were used by the Hopi (a tribe in the western U.S.) as the source of a deep red dye. A synthetic dye was named "amaranth" for its similarity in color to the natural amaranth pigments known as betalains. This synthetic dye is also known as Red No. 2 in North America and E123 in the European Union.`,
-    // 'Amaranthus' is the R4d sentence-lead capture (same shape as the Hosta
-    // case); the end-of-Wikipedia reviewer removes the capitalized scientific
-    // name before the note is written.
-    expected: ['Amaranthus', 'amaranths', 'amaranth', 'pigweed', 'Amarant', 'huauhtli', 'kiwicha', 'ataĉo', 'tez', 'xtes', 'ahparie', "wa've", 'guegui', 'Callaloo'],
+The flowers of the 'Hopi Red Dye' amaranth were used by the Hopi (a tribe in the western U.S.) as the source of a deep red dye. A synthetic dye was named "amaranth" for its similarity in color to the natural amaranth pigments known as betalains. This synthetic dye is also known as Red No. 2 in North America and E123 in the European Union.
+
+
+== Cultivation ==
+Known to the Aztecs as huāuhtli, amaranth is thought to have represented up to 80% of their energy consumption before the Spanish conquest.`,
+    // The bare "Amaranthus is a genus of plants commonly known as ..." lead
+    // is scientific nomenclature, not a vernacular name (the reviewer removed
+    // it as a review-gap); the macron spelling "huāuhtli" is a name the
+    // article states separately from "huauhtli".
+    expected: ['amaranths', 'amaranth', 'pigweed', 'Amarant', 'huauhtli', 'huāuhtli', 'kiwicha', 'ataĉo', 'tez', 'xtes', 'ahparie', "wa've", 'guegui', 'Callaloo'],
   },
   {
     name: 'Agastache ("a variety of <adjectives>" is a quantifier, not a taxonomic back-reference)',

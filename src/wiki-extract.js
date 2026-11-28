@@ -1195,6 +1195,8 @@ function isTaxonomicSentence(sentence, isFirst) {
   if (/^The\s+(?:old|ancient|historical|former)\s+[A-Z][a-z]+\s+name\s+of\s+the\b/.test(sentence)) return true;
   // "<Name> is an archaic variant of the name" (Amaranthus's "Amarant").
   if (/^[A-Z][\w''\u2019-]+\s+(?:is|was)\s+an?\s+(?:archaic|obsolete|older|old-fashioned|alternate|alternative)\s+(?:variant|form|spelling)\s+of\s+the\s+name\b/i.test(sentence)) return true;
+  // "Known to the Aztecs as huāuhtli, ..." — people-scoped historical naming.
+  if (/^Known\s+to\s+the\s+[A-Z][\w-]*(?:\s+[A-Z][\w-]*)*\s+as\b/.test(sentence)) return true;
   // "... deriving from the Greek word for the tree (μουριά, mouria)" (Morus).
   if (/\b[A-Z][a-z]+\s+word\s+for\s+the\s+(?:tree|plant|species)\s*\(/.test(sentence)) return true;
   return false;
@@ -1312,10 +1314,10 @@ function addGenusVernacular(subjectTaxon, results, seenKeys, trace, text) {
   const re = new RegExp(`\\b${escapeRegExp(base)}(?:e?s)?\\b`, 'g');
   let m;
   while ((m = re.exec(text)) !== null) {
-    // Skip etymological mentions ("derives from Latin salvia") — the Latin
-    // etymon is not a vernacular usage.
-    const before = text.slice(Math.max(0, m.index - 20), m.index).toLowerCase();
-    if (/\b(?:latin|greek|neo-latin|ancient\s+greek|from|derives?\s+from|borrowed\s+from)\s+$/.test(before)) continue;
+    // Skip etymological/nomenclatural mentions ("derives from Latin salvia",
+    // "The Latin form amaranthus") — the etymon is not a vernacular usage.
+    const before = text.slice(Math.max(0, m.index - 30), m.index).toLowerCase();
+    if (/\b(?:(?:latin|greek|neo-latin|ancient\s+greek)\s+(?:form|name|word|spelling|term)|latin|greek|neo-latin|ancient\s+greek|scientific\s+name|botanical\s+name|from|derives?\s+from|borrowed\s+from)\s+$/.test(before)) continue;
     pushResult(results, seenKeys, base, trace, 'genus-vernacular');
     return;
   }
@@ -1567,7 +1569,7 @@ function _extractWikipediaCommonNames(text, trace) {
   //                                    R15, R16, R21, R23, R24, R25, R25b, R26, R30, R39, R41, R43, R46, R58, R63, R65, R67, R68
   // Parenthetical glosses:            R6, R6b, R6b2, R6c, R6d, R6e, R28, R29, R36, R47, R64, R72, R84, R85
   // Common-name list constructions:   R12, R13, R14, R18, R19, R20, R32, R32b, R34, R35, R35b, R54
-  // Misc / special-case:              R17, R22, R31, R40, R42, R45, R66, R69, R70, R71, R73, R74, R75, R81, R82, R83, R86, R87, R88, R89, R90, R91, R92
+  // Misc / special-case:              R17, R22, R31, R40, R42, R45, R66, R69, R70, R71, R73, R74, R75, R81, R82, R83, R86, R87, R88, R89, R90, R91, R92, R93
   // No-ops (handled elsewhere):       R27, R40, R42, R45
   // ──────────────────────────────────────────────────────────────────────────
   let anaphoricOtherTaxon = null;
@@ -1794,7 +1796,17 @@ function _extractWikipediaCommonNames(text, trace) {
     // R4d: "X is a genus of plants commonly known as Y" — lead name at sentence start
     const r4d = sentence.match(/^([A-ZÀ-Ÿ][\w''\u2019-]+)\s+(?:is|was)\s+(?:a|an)\s+(?:genus|species|family|plant|tree|shrub)\s+of\s+(?:plants?\s+)?(?:commonly|generally|widely)\s+known\s+as/i);
     if (r4d && !r4 && !r3 && !r4c) {
-      caps.push({ rule: 'R4d', capture: r4d[1] });
+      // The lead is a vernacular name only when the sentence itself glosses
+      // it with alternative names ("Hosta (also known as hostas, ...) is a
+      // genus of plants commonly known as hostas"). A bare "X is a genus of
+      // plants commonly known as Y" lead states X's scientific name, not a
+      // common name (Amaranthus review-gap removal).
+      const leadGloss = new RegExp(`^${escapeRegExp(r4d[1])}\\s*\\([^)]*\\b(?:also\\s+|commonly\\s+|generally\\s+|widely\\s+)?known\\s+as\\b`, 'i');
+      if (leadGloss.test(sentence)) {
+        caps.push({ rule: 'R4d', capture: r4d[1] });
+      } else if (trace) {
+        trace.rejected.push({ name: r4d[1], rule: 'R4d', by: 'scientific-lead' });
+      }
     }
 
     // R5: "X (Binomial) is..." — no article (common name before parenthetical)
@@ -2044,6 +2056,16 @@ function _extractWikipediaCommonNames(text, trace) {
     // the capitalized lead is the name.
     const r92 = sentence.match(/^([A-Z][\w''\u2019-]+)\s+(?:is|was)\s+an?\s+(?:archaic|obsolete|older|old-fashioned|alternate|alternative)\s+(?:variant|form|spelling)\s+of\s+the\s+name\b/i);
     if (r92) caps.push({ rule: 'R92', capture: r92[1] });
+
+    // R93: "Known to the <People> as <name>, ..." (Amaranthus's "Known to
+    // the Aztecs as huāuhtli"). The people-scoped naming clause asserts the
+    // following word IS the taxon's name; the comma/semicolon ends the
+    // clause. Macron spellings pass the phonetic gate already.
+    const r93 = sentence.match(/^Known\s+to\s+the\s+[A-Z][\w-]*(?:\s+[A-Z][\w-]*)*\s+as\s+([^,.;]+?)(?:\s*,|\s*[.;]|$)/);
+    if (r93) {
+      const capture = finalizeCapture(r93[1], 200);
+      if (capture) caps.push({ rule: 'R93', capture });
+    }
 
     // R84: region-tagged name list in a parenthetical — "It (achira in
     // Hispanic America, cana-da-índia in Brazil) has been a minor food crop"
