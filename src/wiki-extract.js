@@ -433,8 +433,11 @@ function extractNamesFromCapture(captured, trace, rule, opts = {}) {
     }
     // Adverb-led side notes inside a name list ("sweet maple, or,
     // particularly in reference to the wood, hard maple") are asides, not
-    // names. No common name starts with a focusing adverb.
-    if (/^(?:particularly|especially|specifically|mainly|mostly|primarily)\b/i.test(segment)) {
+    // names. No common name starts with a focusing or degree adverb —
+    // degree adverbs also lead quantifier phrases misread as taxonomic
+    // back-references ("a variety of fairly ambiguous and confusing ..."
+    // — Agastache).
+    if (/^(?:particularly|especially|specifically|mainly|mostly|primarily|fairly|quite|rather|very|extremely|somewhat|relatively|unusually|remarkably|incredibly|highly|slightly|moderately|exceedingly|exceptionally|awfully|terribly)\b/i.test(segment)) {
       if (trace) trace.rejected.push({ name: segment, rule, by: 'aside-clause' });
       continue;
     }

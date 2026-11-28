@@ -480,6 +480,11 @@ The flowers of the 'Hopi Red Dye' amaranth were used by the Hopi (a tribe in the
     expected: ['Amaranthus', 'amaranths', 'amaranth', 'pigweed', 'Amarant', 'huauhtli', 'kiwicha', 'ataĉo', 'tez', 'xtes', 'ahparie', "wa've", 'guegui', 'Callaloo'],
   },
   {
+    name: 'Agastache ("a variety of <adjectives>" is a quantifier, not a taxonomic back-reference)',
+    extract: 'Agastache () is a genus of aromatic flowering herbaceous perennial plants in the family Lamiaceae. It contains 22 species, mainly native to North America, one species native to eastern Asia. The common names of the species are a variety of fairly ambiguous and confusing "hyssops" and "mints"; as a whole the genus is known as giant hyssops or hummingbird mints.',
+    expected: ['giant hyssops', 'hummingbird mints'],
+  },
+  {
     name: 'Actinidia arguta ("<plant plural> are known as X" without "commonly"; part name darae-sun excluded)',
     extract: 'In Korea, kiwiberries are known as darae (다래). Young leaves, called darae-sun, are often consumed as namul vegetable.',
     expected: ['darae'],
