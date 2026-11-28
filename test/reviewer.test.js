@@ -562,6 +562,9 @@ test('REMOVE_SYSTEM_PROMPT: verdict contract, categories, guardrails, keep-bias'
   assert.match(REMOVE_SYSTEM_PROMPT, /taxon's own genus name written lowercase/);
   assert.match(REMOVE_SYSTEM_PROMPT, /'camellia' for a Camellia note/);
   assert.match(REMOVE_SYSTEM_PROMPT, /is not scientific-form/);
+  // The same name in capitalized scientific form is not a vernacular name.
+  assert.match(REMOVE_SYSTEM_PROMPT, /taxon's own scientific name in capitalized form/);
+  assert.match(REMOVE_SYSTEM_PROMPT, /'Amaranthus' for an\s+Amaranthus note/);
   assert.match(REMOVE_SYSTEM_PROMPT, /best-known name/);
   assert.match(REMOVE_SYSTEM_PROMPT, /'common' \+ head-noun forms/);
   assert.match(REMOVE_SYSTEM_PROMPT, /eastern hemlock-spruce/);

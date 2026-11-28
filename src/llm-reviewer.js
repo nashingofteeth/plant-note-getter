@@ -257,7 +257,10 @@ const REMOVE_SYSTEM_PROMPT =
   'vernacular names. But a plain-English vernacular name of a cultivar ' +
   "(e.g. 'golden weeping willow') is a genuine regional name — keep it. " +
   "A lowercase vernacular use of the taxon's own genus name (e.g. " +
-  "'camellia') is not scientific-form — keep it.\n" +
+  "'camellia') is not scientific-form — keep it. The taxon's own " +
+  "scientific name in capitalized form (e.g. 'Amaranthus' for an " +
+  "Amaranthus note, 'Vicia' for a Vicia note) IS scientific-form — remove " +
+  'it; only the lowercase vernacular use is keepable.\n' +
   "  - 'other-organism': names of other organisms mentioned in passing — " +
   "bacteria, fungi, pests, diseases (e.g. 'diazotrophs', 'Fusarium'), and " +
   'scientific Latin names of any organism. Do NOT use this for regional ' +
@@ -387,6 +390,7 @@ function buildRemovePrompt(text, base, taxon, rank) {
     'Return the JSON object with a "remove" verdict ("keep" or "remove") ' +
     'for EVERY listed entry, each with a category (leave "add" empty). ' +
     'Remove livestock conditions and diseases, other-organism names, ' +
+    "the taxon's own scientific name in capitalized form, " +
     'plant parts, color names, alternative literal-translation glosses, ' +
     "names of foods/drinks/preparations and of ceremonies or customs " +
     "derived from or associated with the taxon ('bela pana' the drink, " +

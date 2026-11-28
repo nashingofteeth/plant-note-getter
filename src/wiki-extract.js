@@ -360,7 +360,7 @@ function extractNamesFromCapture(captured, trace, rule, opts = {}) {
 
     // Strip a trailing language qualifier ("in the Igbo language",
     // "in the French language") — the name is the word before it.
-    segment = segment.replace(/\s+in\s+(?:the\s+)?[A-Za-z][A-Za-z-]*\s+language\b/i, '').trim();
+    segment = segment.replace(/\s+in\s+(?:the\s+)?[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ-]*\s+language\b/i, '').trim();
     segment = segment.replace(/\s+in\s+(?:the\s+)?[A-Z][a-zA-Z]*(?:\s+[A-Z][a-zA-Z]*)*$/, '');
     // Reject segments that are purely geographic qualifiers (case-insensitive
     // so sentence-initial "In French" from comma-splits is caught too —
@@ -1112,7 +1112,7 @@ function isTaxonomicSentence(sentence, isFirst) {
   if (/vernacular\s+names?\s+among\s+(?:which|them)\b/i.test(sentence)) return true;
   if (/names?\s+(?:variously\s+)?(?:applied|used)/i.test(sentence)) return true;
   if (/referred\s+to\s+as/i.test(sentence)) return true;
-  if (/(?:alternative|other|local|regional)(?:\s+[A-Z][a-z]+)?(?:\s+vernacular)?\s+names?\s/i.test(sentence)) return true;
+  if (/(?:alternative|additional|other|local|regional)(?:\s+[A-Z][a-z]+)?(?:\s+vernacular)?\s+names?\s/i.test(sentence)) return true;
   if (/name\s+.+\s+is\s+(?:often|also|commonly|frequently|widely)\s+applied\s+to/i.test(sentence)) return true;
   // Mirrors R8's "known as" forms: pre-"known" adverb (plus "in <language>")
   // or post-"known" "colloquially".
@@ -1166,7 +1166,7 @@ function isTaxonomicSentence(sentence, isFirst) {
   // Multilingual/indigenous naming list: "The plant is called waaʼ in the Navajo
   // language, tumi in the Hopi language, and both aʼpilalu and ado꞉we in the Zuni
   // language." — unquoted "called X in the <Lang> language" (Cleomella serrulata).
-  if (/called\s+.+?\s+in\s+(?:the\s+)?[A-Za-z-]+\s+language\b/i.test(sentence)) return true;
+  if (/called\s+.+?\s+in\s+(?:the\s+)?[A-Za-zÀ-ÿ-]+\s+language\b/i.test(sentence)) return true;
   // "<Language> word for this species is X" — "The Hawaiian word for this
   // species is kō" (Saccharum officinarum).
   if (/^The\s+[A-Z][a-z]+\s+word\s+for\s+(?:this|the)\s+(?:species|plant)\s+is\b/.test(sentence)) return true;
@@ -1190,6 +1190,8 @@ function isTaxonomicSentence(sentence, isFirst) {
   if (/\buse\s+the\s+name\s+\S+\s+for\s+(?:the|this)\s+species\b/i.test(sentence)) return true;
   // "The old Roman name of the Primrose was Paralisos" (Primula vulgaris).
   if (/^The\s+(?:old|ancient|historical|former)\s+[A-Z][a-z]+\s+name\s+of\s+the\b/.test(sentence)) return true;
+  // "<Name> is an archaic variant of the name" (Amaranthus's "Amarant").
+  if (/^[A-Z][\w''\u2019-]+\s+(?:is|was)\s+an?\s+(?:archaic|obsolete|older|old-fashioned|alternate|alternative)\s+(?:variant|form|spelling)\s+of\s+the\s+name\b/i.test(sentence)) return true;
   // "... deriving from the Greek word for the tree (μουριά, mouria)" (Morus).
   if (/\b[A-Z][a-z]+\s+word\s+for\s+the\s+(?:tree|plant|species)\s*\(/.test(sentence)) return true;
   return false;
@@ -1562,7 +1564,7 @@ function _extractWikipediaCommonNames(text, trace) {
   //                                    R15, R16, R21, R23, R24, R25, R25b, R26, R30, R39, R41, R43, R46, R58, R63, R65, R67, R68
   // Parenthetical glosses:            R6, R6b, R6b2, R6c, R6d, R6e, R28, R29, R36, R47, R64, R72, R84, R85
   // Common-name list constructions:   R12, R13, R14, R18, R19, R20, R32, R32b, R34, R35, R35b, R54
-  // Misc / special-case:              R17, R22, R31, R40, R42, R45, R66, R69, R70, R71, R73, R74, R75, R81, R82, R83, R86, R87, R88, R89, R90, R91
+  // Misc / special-case:              R17, R22, R31, R40, R42, R45, R66, R69, R70, R71, R73, R74, R75, R81, R82, R83, R86, R87, R88, R89, R90, R91, R92
   // No-ops (handled elsewhere):       R27, R40, R42, R45
   // ──────────────────────────────────────────────────────────────────────────
   let anaphoricOtherTaxon = null;
@@ -2033,6 +2035,13 @@ function _extractWikipediaCommonNames(text, trace) {
       if (capture) caps.push({ rule: 'R91', capture });
     }
 
+    // R92: "<Name> is an archaic variant of the name" (Amaranthus's
+    // "Amarant is an archaic variant of the name.") — a historical spelling
+    // variant presented as a name, without a naming verb. Sentence-open, so
+    // the capitalized lead is the name.
+    const r92 = sentence.match(/^([A-Z][\w''\u2019-]+)\s+(?:is|was)\s+an?\s+(?:archaic|obsolete|older|old-fashioned|alternate|alternative)\s+(?:variant|form|spelling)\s+of\s+the\s+name\b/i);
+    if (r92) caps.push({ rule: 'R92', capture: r92[1] });
+
     // R84: region-tagged name list in a parenthetical — "It (achira in
     // Hispanic America, cana-da-índia in Brazil) has been a minor food crop"
     // (Canna indica). Each comma-separated item is "<lowercase name> in
@@ -2147,7 +2156,10 @@ function _extractWikipediaCommonNames(text, trace) {
     // "known in English by the common name X"). Quoted names (e.g. "Ginger wort",
     // "Malaysian ginger") may be Capitalized-lowercase like a binomial, so R7 marks
     // its captures with allowBinomialLike to bypass that classifier.
-    const r7 = sentence.match(/(?:(?:known)(?:\s+in\s+(?:the\s+)?\w+)?|referred\s+to)\s+by\s+the\s+(?:common\s+)?names?\s+(.+?)(?:\s+(?:is|was|are|were)\s+(?:a|an|the|some|one)\b|$)/i);
+    // The optional "variants of" covers "Some species are known by variants
+    // of the common name 'pigweed'" (Amaranthus) — the base name is shared by
+    // the group, while the variants themselves are usually species scoped.
+    const r7 = sentence.match(/(?:(?:known)(?:\s+in\s+(?:the\s+)?\w+)?|referred\s+to)\s+by\s+(?:variants?\s+of\s+)?the\s+(?:common\s+)?names?\s+(.+?)(?:\s+(?:is|was|are|were)\s+(?:a|an|the|some|one)\b|$)/i);
     if (r7) {
       const capture = finalizeCapture(r7[1], 300);
       if (capture) caps.push({ rule: 'R7', capture: capture, allowBinomialLike: true });
@@ -2363,6 +2375,11 @@ function _extractWikipediaCommonNames(text, trace) {
       // Reject anatomical structures, lumber-industry jargon, and provenance
       if (capture
           && !/\b(?:structures?|anatomical|spurs|peduncles?|stamens?|pistils?|stigma|ovary|ovules?|anthers?|filaments?|petals?|sepals?|leaves?|roots?|stems?|bark|wood|tissues?|cells?|organs?)\b/i.test(sentence)
+          // A part that is "referred to as" something names the part, not
+          // the plant: "capsules referred to as a unilocular pixdio"
+          // (Amaranthus). Immediate-predecessor check so a name elsewhere in
+          // a sentence that merely mentions a part is unaffected.
+          && !/\b(?:fruits?|capsules?|seeds?|flowers?|leaves?|roots?|stems?|bark|wood|tissues?|cells?|organs?|structures?)\s+(?:(?:is|are|was|were|be|been)\s+)?referred\s+to\s+as\b/i.test(sentence)
           && !/\b(?:logging|industry|lumber|timber|shipped|intergrades?|variety)\b/i.test(sentence)
           && !/\b(?:specific\s+epithet|generic\s+epithet|species\s+epithet|common\s+names?\s+are\s+from|etymology|named\s+(?:after|for))\b/i.test(sentence)
           && !/\btransliterat/i.test(sentence)) {
@@ -2737,6 +2754,11 @@ function _extractWikipediaCommonNames(text, trace) {
     // thatching/horticultural role, not as a taxon alias.
     const r25Prologue = r25 ? sentence.slice(0, r25.index) : '';
     const r25UseSpecific = /\b(?:used|grown|cultivated|harvested|kept)\s+(?:for|as|in)\b/i.test(r25Prologue);
+    // Language-first naming ("In Quechua, it is known as kiwicha and ataĉo")
+    // asserts the following tokens ARE the taxon's names, like R68's "its
+    // Chinese name is X" — so phonetic-only rejection must not veto them
+    // (Amaranthus's "ataĉo").
+    const r25LanguageFirst = /^\s*In\s+(?:the\s+)?[A-Z][a-zà-ÿ]+(?:\s+[a-zà-ÿ-]+)?\s*,\s*(?:it|they)\s+(?:is|are)\s+(?:also\s+)?known\s+as\b/i.test(sentence);
     if (r25 && !isInsideParens(sentence, r25.index) && !r25UseSpecific) {
       let capture = r25[1].trim();
       const bare = capture.replace(/["']/g, '').trim();
@@ -2747,7 +2769,7 @@ function _extractWikipediaCommonNames(text, trace) {
       const isExplanatory = /\b(?:because|since)\s+/i.test(sentence.slice(nameEnd));
       if (!(isSingleWord && isExplanatory)) {
         capture = capture.replace(/\s*[.,]\s*$/, '');
-        if (capture.length < 200) caps.push({ rule: 'R25', capture: capture });
+        if (capture.length < 200) caps.push({ rule: 'R25', capture: capture, allowPhonetic: r25LanguageFirst });
       }
     }
 
@@ -2786,7 +2808,7 @@ function _extractWikipediaCommonNames(text, trace) {
     // language, tumi in the Hopi language, and both aʼpilalu and ado꞉we in the Zuni
     // language."). extractNamesFromCapture strips each "in the <Lang> language"
     // qualifier per clause; the "both" lead-in is dropped via LEADING_PREFIX_PATTERNS.
-    if (/(?:is|are|was|were)\s+called\s+.+?\s+in\s+(?:the\s+)?[A-Z][A-Za-z-]+\s+language\b/i.test(sentence)) {
+    if (/(?:is|are|was|were)\s+called\s+.+?\s+in\s+(?:the\s+)?[A-Z][A-Za-zÀ-ÿ-]+\s+language\b/i.test(sentence)) {
       const rLang = sentence.match(/(?:is|are|was|were)\s+called\s+(.+?)\s*\.\s*$/i);
       if (rLang) {
         const capture = finalizeCapture(rLang[1], 300);
@@ -2980,6 +3002,9 @@ function _extractWikipediaCommonNames(text, trace) {
       // classifier already rejects. The leading-whitespace copula terminators
       // above keep captures from stopping mid-word ("for th|is").
       if (!/^(?:is|are|was|were|be|been|also)$/.test(preWord) && !/^(?:mode|manner|process|mechanism|method|condition|phenomenon|syndrome|disease|spirit|deity|god|goddess)$/.test(preWord)
+          // Plant substances named by "known as" are not the plant itself
+          // ("natural amaranth pigments known as betalains" — Amaranthus).
+          && !/^(?:pigments?|dyes?|resins?|saps?|waxes?|oils?|fibres?|fibers?)$/.test(preWord)
           && !isOtherOrganismJunk(preWord)
           && !/(?:ritual|rites?|ceremon(?:y|ies)|festival|celebration|customs?|traditions?)\b[^.]{0,60}$/.test(sentence.slice(0, r41Match.index).slice(-120))
           && !isInsideParens(sentence, r41Match.index)) {

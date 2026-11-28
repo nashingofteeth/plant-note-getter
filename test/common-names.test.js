@@ -451,6 +451,35 @@ const TESTS = [
     expected: ['fuchsias', 'fuchsia'],
   },
   {
+    name: 'Amaranthus (genus: "variants of the common name", archaic variant, indigenous name list, part/organ and pigment structures excluded)',
+    extract: `Amaranthus is a genus of plants commonly known as amaranths. Some species are known by variants of the common name "pigweed". Some members are annual and others are perennial.
+There are 75 recognized species in the genus, some monoecious and some dioecious. The name amaranth was originally applied to the closely related genus Celosia. Amaranthus is cosmopolitan in tropical regions. Some species are cultivated as leaf vegetables, pseudocereals (with amaranth grain being collected), and ornamental plants.
+
+
+== Names and etymology ==
+The word amaranth derives from Ancient Greek ἀμάραντος (amárantos), meaning 'unfading', a name used across cultures. Its development is associated with the Greek word for 'flower', ἄνθος (ánthos), giving rise to the idea of the 'unfading flower'. Amarant is an archaic variant of the name.
+The botanical name Amaranthus likewise comes from the Ancient Greek ἀμάραντος. The noun is formed from the privative prefix ἀ- (a-), meaning 'without', and the verb μαραίνω (maraínō), meaning 'to consume' or 'to exhaust'. Classical references to the plant appear in the works of Dioscorides (Book 3, section 9; Book 4, sections 55 and 57).
+The name amaranth was first applied in Europe to the related genus Celosia. At the time, plants of the genus Amaranthus were not yet known in Europe. Amaranthus and Celosia share long-lasting dried flowers, which contributed to the transfer of the name.
+The Latin form amaranthus, which includes the letter h, arose from an erroneous association with the Greek word ἄνθος (anthos), meaning 'flower'. This element appears in the names of many plants, such as Agapanthus, and influenced later botanical spelling.
+In the languages of Indigenous peoples who cultivated amaranth in the Americas since ancient times, the plant is known by a variety of names. In Nahuatl, it is called huauhtli. In Quechua, it is known as kiwicha and ataĉo. In Maya, it is called tez or xtes. Additional names include ahparie in the Purépecha language, wa've in Huichol, and guegui in the Tarahumara.
+
+
+== Description ==
+Species in this genus are either monoecious (e.g. A. hybridus,) or dioecious (e.g. A. palmeri). The fruits are in the form of capsules referred to as a unilocular pixdio that opens at maturity. The top (operculum) of the capsule releases the urn that contains the seed.
+
+
+== Leaves, roots, and stems ==
+In Brazil, green amaranth is often consumed with rice and beans. In the Caribbean, the leaves are sautéed or used in a soup called Callaloo, which is also the local name for the amaranth plant.
+
+
+== Dyes ==
+The flowers of the 'Hopi Red Dye' amaranth were used by the Hopi (a tribe in the western U.S.) as the source of a deep red dye. A synthetic dye was named "amaranth" for its similarity in color to the natural amaranth pigments known as betalains. This synthetic dye is also known as Red No. 2 in North America and E123 in the European Union.`,
+    // 'Amaranthus' is the R4d sentence-lead capture (same shape as the Hosta
+    // case); the end-of-Wikipedia reviewer removes the capitalized scientific
+    // name before the note is written.
+    expected: ['Amaranthus', 'amaranths', 'amaranth', 'pigweed', 'Amarant', 'huauhtli', 'kiwicha', 'ataĉo', 'tez', 'xtes', 'ahparie', "wa've", 'guegui', 'Callaloo'],
+  },
+  {
     name: 'Actinidia arguta ("<plant plural> are known as X" without "commonly"; part name darae-sun excluded)',
     extract: 'In Korea, kiwiberries are known as darae (다래). Young leaves, called darae-sun, are often consumed as namul vegetable.',
     expected: ['darae'],
