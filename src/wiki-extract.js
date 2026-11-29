@@ -34,7 +34,7 @@ const LEADING_PREFIX_PATTERNS = [
   // "<Lang> the species goes by the common names X" — the label prefixes the
   // first list item (Polytrichum piliferum's == Common names == section).
   /^in\s+[A-Za-z]+\s+the\s+species\s+goes\s+by\s+the\s+common\s+names?\s+/i,
-  /^(?:other|additional)\s+(?:english\s+)?names?\s+include\s+/i,
+  /^(?:other|additional)\s+(?:english\s+)?names?\s+(?:include|are|is)\s+/i,
   /^other\s+names?\s+/i,
   /^as\s+/i,
   /^also\s+/i,
@@ -210,7 +210,7 @@ function extractNamesFromCapture(captured, trace, rule, opts = {}) {
 
   // Clause-level DROP: drop entire comma-separated clauses that start with
   // DROP markers (formerly, previously, synonym)
-  const DROP_CLAUSE = /^(?:formerly|previously|synonym)\s+/i;
+  const DROP_CLAUSE = /^(?:formerly|previously|synonym|based\s+on)\s+/i;
   const clauses = text.split(',').map(c => c.trim()).filter(Boolean);
   const keptClauses = [];
   for (const clause of clauses) {
@@ -360,8 +360,12 @@ function extractNamesFromCapture(captured, trace, rule, opts = {}) {
 
     // Strip a trailing language qualifier ("in the Igbo language",
     // "in the French language") — the name is the word before it.
-    segment = segment.replace(/\s+in\s+(?:the\s+)?[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ-]*\s+language\b/i, '').trim();
-    segment = segment.replace(/\s+in\s+(?:the\s+)?[A-Z][a-zA-Z]*(?:\s+[A-Z][a-zA-Z]*)*$/, '');
+    // Trailing sentence punctuation is tolerated: the final name in a
+    // language list ("... and varkensbrood in Dutch." — Cyclamen) reaches
+    // this strip with the period still attached, unlike its comma-separated
+    // neighbours.
+    segment = segment.replace(/\s+in\s+(?:the\s+)?[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ-]*\s+language\b\s*[.,;:!?]*/i, '').trim();
+    segment = segment.replace(/\s+in\s+(?:the\s+)?[A-Z][a-zA-Z]*(?:\s+[A-Z][a-zA-Z]*)*\s*[.,;:!?]*$/, '');
     // Reject segments that are purely geographic qualifiers (case-insensitive
     // so sentence-initial "In French" from comma-splits is caught too —
     // Lunaria "In French, it is known as monnaie du pape"). "from <Place>"
@@ -1149,7 +1153,7 @@ function isTaxonomicSentence(sentence, isFirst) {
   if (/(?:^|\s)The\s+(?:species|tree|plant|shrub|herb|vine|fern|grass|flower|bush|bushes)\s+(?:is|are|was|were)\s+(?:(?:also|usually)\s+)?called\b/i.test(sentence)) return true;
   if (/^Some\s+(?:[A-Za-zÀ-ÿ][\w''\u2019-]*\s+){0,2}species\s+are\s+called\b/i.test(sentence)) return true;
   if (/\bas\s+it\s+is\s+known\s+to\b/i.test(sentence)) return true;
-  if (/(?:Its|Their|The)\s+(?:[A-Za-zÀ-ÿ][\w''\u2019-]*\s+){0,2}names?\s+[A-Za-zÀ-ÿ]/i.test(sentence)) return true;
+  if (/(?:Its|Their|The)\s+(?:[A-Za-zÀ-ÿ\u0100-\u017F][\wÀ-ÿ\u0100-\u017F‘’-]*\s+){0,2}names?\s+[A-Za-zÀ-ÿ\u0100-\u017F]/i.test(sentence)) return true;
   if (/\bnames?\s+that\s+is\s+(?:now\s+)?[a-z]+\s+is\b/i.test(sentence)) return true;
   if (/^The\s+(?:fruits?|trees?|plants?|shrubs?|herbs?|flowers?|leaves?|seeds?|roots?|bark|wood|nuts?|berr(?:y|ies)|vines?|bushes)\s+[A-Za-zÀ-ÿ].+?\s+(?:is|was)\b/i.test(sentence)) return true;
   // Definite-description re-statements ("The areca palm is also used as ...",
@@ -2239,7 +2243,10 @@ function _extractWikipediaCommonNames(text, trace) {
     // The optional "variants of" covers "Some species are known by variants
     // of the common name 'pigweed'" (Amaranthus) — the base name is shared by
     // the group, while the variants themselves are usually species scoped.
-    const r7 = sentence.match(/(?:(?:known)(?:\s+in\s+(?:the\s+)?\w+)?|referred\s+to)\s+by\s+(?:variants?\s+of\s+)?the\s+(?:common\s+)?names?\s+(.+?)(?:\s+(?:is|was|are|were)\s+(?:a|an|the|some|one)\b|$)/i);
+    // The head allows any one qualifier before name/term ("slang term" —
+    // Venus flytrap's historical "tipitiwitchet" / "tippity twitchet"), but
+    // not nomenclature labels whose object is a scientific name.
+    const r7 = sentence.match(/(?:(?:known)(?:\s+in\s+(?:the\s+)?\w+)?|referred\s+to)\s+by\s+(?:variants?\s+of\s+)?the\s+(?!(?:scientific|botanical|latin|binomial|genus|species|specific|generic)\b)(?:\w+\s+)?(?:names?|terms?)\s+(.+?)(?:\s+(?:is|was|are|were)\s+(?:a|an|the|some|one)\b|$)/i);
     if (r7) {
       const capture = finalizeCapture(r7[1], 300);
       if (capture) caps.push({ rule: 'R7', capture: capture, allowBinomialLike: true });
@@ -2293,7 +2300,7 @@ function _extractWikipediaCommonNames(text, trace) {
     // "known in <multi-word region> as <name>" lead. Terminates at a comma
     // followed by a copula or at the end, so a trailing relative clause is
     // not swallowed.
-    const r8c = sentence.match(/\bknown\s+in\s+([^,;]+?)\s+as\s+(?:the\s+)?(.+?)(?:\s*,\s*(?:is|was|are|were)\b|\s+(?:is|was|are|were)\s+(?:a|an|the)\b|$)/i);
+    const r8c = sentence.match(/\bknown\s+in\s+([^,;]+?)\s+as\s+(?:the\s+)?(.+?)(?:\s*,\s*(?:is|was|are|were)\b|\s+(?:is|was|are|were)\s+(?:a|an|the)\b|\s*;|$)/i);
     if (r8c
         // The "known in ..." aside may itself sit inside a parenthetical
         // gloss — R6e owns those (Aegle marmelos: "(known in Sanskrit as
@@ -2488,7 +2495,7 @@ function _extractWikipediaCommonNames(text, trace) {
     // captures ("names are X"). Global: a sentence can state two names
     // ("its Japanese name yamabuki ...; its Chinese name is dìtáng" —
     // Kerria japonica), so every match is evaluated, not just the first.
-    const r68All = sentence.matchAll(/(?:Its|Their|The)\s+((?:[A-Za-zÀ-ÿ][\w''\u2019-]*\s+){0,2})names?\s+(?:is\s+)?([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ\w''\u2019-]*)(?=\s*(?:[,();.]|$|\s+(?:which|who|means?|is|are|was|were)\b))/gi);
+    const r68All = sentence.matchAll(/(?:Its|Their|The)\s+((?:[A-Za-zÀ-ÿ\u0100-\u017F][\wÀ-ÿ\u0100-\u017F‘’-]*\s+){0,2})names?\s+(?:is\s+)?([A-Za-zÀ-ÿ\u0100-\u017F][\wÀ-ÿ\u0100-\u017F‘’-]*)(?=\s*(?:[,();.]|$|\s+(?:which|who|means?|is|are|was|were)\b))/gi);
     for (const r68 of r68All) {
       if (
         !/\bother\s+than\b/i.test(sentence)
@@ -2703,7 +2710,11 @@ function _extractWikipediaCommonNames(text, trace) {
       // preserved by R10/R25 elsewhere. Likewise "called salicin, after the
       // Latin name Salix" marks a derivation (usually a chemical/product),
       // not a vernacular — drop the whole capture, including the head name.
-      if (capture && !partGloss && !/\s+by\s+the?\s+[A-Z][a-z]+\b/.test(capture) && !/\bafter\s+the\s+Latin\b/i.test(capture)) {
+      // A mistake adverb ("It is often mistakenly called a corm" — Cyclamen)
+      // explicitly disclaims the designation, so the sentence names what the
+      // plant is NOT; the whole R24 span (including trailing same-sentence
+      // fragments) is dropped.
+      if (capture && !partGloss && !/\b(?:mistakenly|incorrectly|wrongly|erroneously|falsely|improperly)\s+(?:also\s+)?called\b/i.test(sentence) && !/\s+by\s+the?\s+[A-Z][a-z]+\b/.test(capture) && !/\bafter\s+the\s+Latin\b/i.test(capture)) {
         caps.push({ rule: 'R24', capture: capture });
       }
     }
@@ -2757,13 +2768,15 @@ function _extractWikipediaCommonNames(text, trace) {
       caps.push({ rule: 'R73', capture: r73[1].trim() });
     }
 
-    // R74: "give it/them the name (of) X" — gardener's-nickname construction
+    // R74: "give (it/them) the name (of) X" — gardener's-nickname construction
     // (Cynodon dactylon: "leads some gardeners to give it the name of devil
-    // grass"). Captures to clause/sentence end; downstream classifiers vet
-    // the name itself. A bare-binomial capture ("gave it the name Ziziphus
-    // jujuba" — a botanist's genus placement, Ziziphus jujuba test) is a
-    // taxonomic act, not a vernacular name, so it is skipped here.
-    const r74 = sentence.match(/\b(?:give|gives|gave|given|giving)\s+(?:it|them)\s+the\s+name\s+(?:of\s+)?(.+?)(?:\s*[.,;]\s*|$)/i);
+    // grass") and the pronoun-less quoted form ("To this surprising plant I
+    // have given the name of Fly trap Sensitive" — Venus flytrap). Captures to
+    // clause/sentence end; downstream classifiers vet the name itself. A
+    // bare-binomial capture ("gave it the name Ziziphus jujuba" — a botanist's
+    // genus placement, Ziziphus jujuba test) is a taxonomic act, not a
+    // vernacular name, so it is skipped here.
+    const r74 = sentence.match(/\b(?:give|gives|gave|given|giving)\s+(?:(?:it|them)\s+)?the\s+name\s+(?:of\s+)?(.+?)(?:\s*[.,;]\s*|$)/i);
     if (r74) {
       const capture = finalizeCapture(r74[1], 200);
       // Paren-stripped for the shape test: the binomial may carry a gloss
@@ -2899,9 +2912,20 @@ function _extractWikipediaCommonNames(text, trace) {
     // R46: "where it is called X" / "called X" in subordinate clause (Farfugium "tsuwabuki")
     const r46 = sentence.match(/(?:where|in)\s+(?:it|this|the)(?:\s+(?:plant|species|tree))?\s+is\s+called\s+(.+?)(?:\s*[.,;]|$)/i);
     if (r46) {
-      let capture = r46[1].replace(/\s*[(),].*$/, '').trim();
+      const r46Raw = r46[1];
+      // CJK-annotated romanizations ("thaq-khu-tshe (塌棵菜) or wūtācài (乌塌菜,
+      // 'dark drooping veggie')" — Tatsoi) — drop the native-script gloss but
+      // keep every romanized name in the list; the annotation paren is not a
+      // capture terminator. The explicit naming assertion lets the annotated
+      // name's pinyin-style diacritics through the phonetic gate.
+      const cjkGloss = /\s*\(\s*[^()]*[\u4e00-\u9fff\u3400-\u4dbf\uac00-\ud7af][^()]*\)/g;
+      const hadCjkGloss = new RegExp(cjkGloss.source).test(r46Raw);
+      const capture = r46Raw
+        .replace(cjkGloss, ' ')
+        .replace(/\s*[(),].*$/, '')
+        .trim();
       if (capture && capture.length < 200 && !hasCJK(capture) && !isInsideParens(sentence, r46.index)) {
-        caps.push({ rule: 'R46', capture: capture });
+        caps.push({ rule: 'R46', capture: capture, allowPhonetic: hadCjkGloss });
       }
     }
 
@@ -3214,6 +3238,16 @@ function _extractWikipediaCommonNames(text, trace) {
     if (r94) {
       const capture = finalizeCapture(r94[1], 200);
       if (capture) caps.push({ rule: 'R94', capture: capture });
+    }
+
+    // R95: "borrowed the former name as X" — an explicit renaming assertion
+    // ("Mandarin borrowed the former name as tākēcài", Tatsoi). The
+    // qualifier-led "name as <Name>" shape names the taxon; a bare
+    // "name as used/known" (no former-name qualifier) stays silent. The
+    // asserted name may carry pinyin diacritics, so allowPhonetic.
+    const r95 = sentence.match(/\b(?:former|old|original|earlier|previous)\s+names?\s+as\s+([A-Za-zÀ-ÿ\u0100-\u017F][\wÀ-ÿ\u0100-\u017F’-]*)/);
+    if (r95) {
+      caps.push({ rule: 'R95', capture: r95[1], allowPhonetic: true });
     }
 
     // R78: "will often be called X, Y, or Z" — a product/part subject
