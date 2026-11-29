@@ -3,6 +3,19 @@ const { buildAliases } = require('./names');
 const { SKIP_RANKS, RANK_BREADTH } = require('./ranks');
 const { guardSegments, findRankInversions, findExclusiveCladeViolations } = require('./taxonomy-guard');
 
+// Tag segment for one ancestor. Species ancestors are tagged by their
+// specific epithet so infraspecific notes nest under the vault's established
+// species tag (Brassica rapa subsp. narinosa → "brassica/rapa", matching
+// Brassica oleracea var. italica → "brassica/oleracea"). Genus/family/etc.
+// ancestors keep the full lowercased label.
+function tagSegmentForLabel(label, rank) {
+  if (rank === 'species') {
+    const epithet = label.trim().split(/\s+/).pop();
+    if (epithet) return epithet.toLowerCase();
+  }
+  return label.toLowerCase().replace(/\s+/g, '_');
+}
+
 // Walk the ancestor chain, applying label-map remaps/injections/rank-skips and
 // per-taxon parent-chain overrides. Returns the final segments and the
 // per-segment original labels (injected/override segments reuse their
@@ -31,7 +44,7 @@ function buildTagSegmentsRaw(ancestors, ownId, labelMap) {
       if (!mapped) continue;
     }
 
-    const seg = label.toLowerCase().replace(/\s+/g, '_');
+    const seg = tagSegmentForLabel(label, rank);
 
     // Per-taxon parent-chain override: replace the whole lineage accumulated so
     // far with an explicit canonical path. Used to work around known-bad

@@ -26,7 +26,7 @@ const RANK_LABELS = {
   Q1306176: 'nothospecies',
   Q19858692: 'superkingdom',
   Q14592334: 'phylum',
-  Q105019: 'subspecies',
+  Q68947: 'subspecies',
   Q3238261: 'subgenus',
   Q7486537: 'subfamily',
   Q5866644: 'suborder',

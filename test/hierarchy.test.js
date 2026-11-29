@@ -55,6 +55,24 @@ const TESTS = [
     expected: 'life/eukaryota/plantae/tracheophytes/spermatophytes/angiosperms/eudicots/ranunculales/papaveraceae/eschscholzia',
   },
   {
+    name: 'infraspecific taxon (species ancestor tagged by epithet, matching vault infraspecific notes)',
+    ancestors: [
+      { id: 'Q756', label: 'plant', rankLabel: 'kingdom' },
+      { id: 'Q27133', label: 'tracheophyte', rankLabel: 'division' },
+      { id: 'Q25814', label: 'Spermatophyta', rankLabel: 'subdivision' },
+      { id: 'Q25314', label: 'Angiosperms', rankLabel: null },
+      { id: 'Q165468', label: 'Eudicots', rankLabel: null },
+      { id: 'Q338878', label: 'Rosids', rankLabel: null },
+      { id: 'Q21904', label: 'Brassicales', rankLabel: 'order' },
+      { id: 'Q156888', label: 'Brassicaceae', rankLabel: 'family' },
+      { id: 'Q58677', label: 'Brassica', rankLabel: 'genus' },
+      { id: 'Q3384', label: 'Brassica rapa', rankLabel: 'species' },
+      { id: 'Q50912335', label: 'Brassica rapa subsp. narinosa', rankLabel: 'subspecies' },
+    ],
+    ownId: 'Q50912335',
+    expected: 'life/eukaryota/plantae/tracheophytes/spermatophytes/angiosperms/eudicots/rosids/brassicales/brassicaceae/brassica/rapa',
+  },
+  {
     name: 'fern (uses pteridophyta injection)',
     ancestors: [
       { id: 'Q756', label: 'plant', rankLabel: 'kingdom' },

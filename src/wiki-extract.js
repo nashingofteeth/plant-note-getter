@@ -772,6 +772,14 @@ function isGenericJunk(name) {
   return false;
 }
 
+// A captured slot that reads as a vernacular name (letters, spaces, hyphens,
+// apostrophes) rather than a descriptive clause. Used by sentence-level rules
+// that would otherwise accept subject/predicate fragments.
+function isNameLike(name) {
+  const s = (name || '').trim();
+  return s.length > 1 && s.length <= 40 && /^[A-Za-zÀ-ÿ][\wÀ-ÿ''\u2019 .-]*$/.test(s) && !isGenericJunk(s);
+}
+
 function isGeographicJunk(name) {
   const lower = name.toLowerCase().trim();
   if (GEOGRAPHIC_JUNK.test(lower)) return true;
@@ -1566,7 +1574,7 @@ function _extractWikipediaCommonNames(text, trace) {
   // ─── RULE INDEX (construction → rule; category banners below) ─────────────
   // Sentence-open constructions:      R1, R2, R3, R4, R4b, R4c, R4d, R5, R5b, R5c, R33, R37, R38, R44, R53, R56, R57, R59, R60
   // "known as / called / referred to": R7, R8, R8b, R8c, R9, R10, R11, R11b, R11c, R11d, R11e,
-  //                                    R15, R16, R21, R23, R24, R25, R25b, R26, R30, R39, R41, R43, R46, R58, R63, R65, R67, R68
+  //                                    R15, R16, R21, R23, R24, R25, R25b, R26, R30, R39, R41, R43, R46, R58, R63, R65, R67, R68, R94
   // Parenthetical glosses:            R6, R6b, R6b2, R6c, R6d, R6e, R28, R29, R36, R47, R64, R72, R84, R85
   // Common-name list constructions:   R12, R13, R14, R18, R19, R20, R32, R32b, R34, R35, R35b, R54
   // Misc / special-case:              R17, R22, R31, R40, R42, R45, R66, R69, R70, R71, R73, R74, R75, R81, R82, R83, R86, R87, R88, R89, R90, R91, R92, R93
@@ -1715,16 +1723,35 @@ function _extractWikipediaCommonNames(text, trace) {
 
     // R2: "X or Y is a..." — alternative name at sentence start
     const r2 = sentence.match(/^([A-ZÀ-Ÿ][\w.''-]+(?:\s+[\w.''-]+){0,3})\s+or\s+(.+?)(?:\s+(?:is|was)\s+(?:a|an|the|some|one)\b)/i);
-    if (r2 && isSubjectBinomial(r2[1])) {
-      caps.push({ rule: 'R2', capture: r2[2] });
-    } else if (r2 && isSubjectBinomial(r2[2])) {
-      // Reverse lead: "The shortleaf pine or Pinus echinata is a species..."
-      // names the taxon in the first slot and gives the binomial in the
-      // second. Capture the common name (article stripped); the binomial
-      // check keeps "A or B" common-name pairs out of this branch.
-      const leadName = stripArticle(r2[1]).trim();
-      if (leadName && !isAbbreviatedBinomialLike(leadName) && !isGenericJunk(leadName)) {
-        caps.push({ rule: 'R2', capture: leadName });
+    if (r2) {
+      // A parenthetical scientific gloss may sit between the alternative name
+      // and the copula: "Tatsoi or tat soi (Brassica rapa subsp. narinosa ...)
+      // is an Asian variety" (Tatsoi). The gloss is not a common name.
+      const r2Alt = r2[2].replace(/\s*\([^)]*\)\s*$/, '').trim();
+      if (isSubjectBinomial(r2[1])) {
+        if (r2Alt) caps.push({ rule: 'R2', capture: r2Alt });
+      } else if (isSubjectBinomial(r2Alt)) {
+        // Reverse lead: "The shortleaf pine or Pinus echinata is a species..."
+        // names the taxon in the first slot and gives the binomial in the
+        // second. Capture the common name (article stripped); the binomial
+        // check keeps "A or B" common-name pairs out of this branch.
+        const leadName = stripArticle(r2[1]).trim();
+        if (leadName && !isAbbreviatedBinomialLike(leadName) && !isGenericJunk(leadName)) {
+          caps.push({ rule: 'R2', capture: leadName });
+        }
+      } else if (
+        // "Tatsoi or tat soi is an Asian variety..." — neither slot is a
+        // binomial, so both are vernacular names of the article subject.
+        // Restricted to the lead sentence (later prose "X or Y is a..." is
+        // usually descriptive: "the fruit or seed is a...") and to slots that
+        // read as names rather than determiner-led noun phrases.
+        first &&
+        !/^(?:the|a|an|its|their|his|her|this|that|these|those|it|they)\b/i.test(r2[1]) &&
+        isNameLike(r2[1]) &&
+        isNameLike(r2Alt)
+      ) {
+        caps.push({ rule: 'R2', capture: stripArticle(r2[1]).trim() });
+        caps.push({ rule: 'R2', capture: r2Alt });
       }
     }
 
@@ -3146,6 +3173,19 @@ function _extractWikipediaCommonNames(text, trace) {
     if (r51b) {
       const capture = finalizeCapture(r51b[1], 200);
       if (capture) caps.push({ rule: 'R51b', capture: capture });
+    }
+
+    // R94: sentence-initial adverbial naming clause — "Also called tat choy,
+    // it is closely related to ..." (Tatsoi). R10 only handles "is also
+    // called" / ", also called" and R24's lookbehind deliberately leaves
+    // "also called" alone, so a lead clause with no preceding subject fell
+    // through. The resumed anaphoric/definite subject ("it", "the plant") is
+    // required so person or object attributions ("Also called Hieronymus
+    // Tragus, he ...") stay out.
+    const r94 = sentence.match(/^(?:Also|Commonly|Popularly)\s+(?:called|known\s+as|referred\s+to\s+as)\s+(?:the\s+)?(.+?),\s+(?:it|they|these|this|the\s+(?:plant|species|tree|shrub|herb|genus|family|vegetable|crop))\b/i);
+    if (r94) {
+      const capture = finalizeCapture(r94[1], 200);
+      if (capture) caps.push({ rule: 'R94', capture: capture });
     }
 
     // R78: "will often be called X, Y, or Z" — a product/part subject
