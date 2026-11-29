@@ -1312,6 +1312,34 @@ function addDerivedHeadForms(results, seenKeys, trace, text) {
   }
 }
 
+// Derived compound-head forms: a name whose last word is a closed compound
+// ending in a plant-form noun ("broom forkmoss" → "fork" + "moss") yields the
+// simpler compound head ("broom moss") only when the article independently
+// uses that shorter form as a name (capitalized, or after a definite article).
+// Dicranum scoparium names "the broom forkmoss" in the lead and re-uses
+// "Broom moss grows in clumps ..." in body prose; without the independent-use
+// check the shortened form would just be an invention.
+const COMPOUND_HEAD_BASES = new Set([
+  'moss', 'fern', 'grass', 'tree', 'shrub', 'herb', 'vine', 'palm', 'weed',
+  'wort', 'flower', 'lily', 'sedge', 'rush', 'reed', 'bush', 'cactus',
+  'orchid', 'clover',
+]);
+
+function addCompoundHeadForms(results, seenKeys, trace, text) {
+  for (const name of [...results]) {
+    const words = name.split(/\s+/);
+    if (words.length < 2) continue;
+    const last = words[words.length - 1].toLowerCase();
+    const base = [...COMPOUND_HEAD_BASES].find((b) => last.length > b.length && last.endsWith(b));
+    if (!base) continue;
+    const candidate = [...words.slice(0, -1), base].join(' ');
+    const cap = candidate[0].toUpperCase() + candidate.slice(1);
+    const used = new RegExp(`\\b${escapeRegExp(cap)}\\b`).test(text)
+      || new RegExp(`\\bthe\\s+${escapeRegExp(candidate)}\\b`).test(text);
+    if (used) pushResult(results, seenKeys, candidate, trace, 'compound-head');
+  }
+}
+
 // A genus/family article that uses the taxon name as a lowercase common noun
 // ("The fuchsias are most closely related to ...", Fuchsia) contributes that
 // vernacular form. Only for single-word lead taxa; the case-sensitive match
@@ -3344,6 +3372,7 @@ function _extractWikipediaCommonNames(text, trace) {
   // Names grounded in the article's own usage: shorter head forms of
   // modifier-led names, and the lowercase vernacular of a genus/family taxon.
   addDerivedHeadForms(expanded, seenKeys, trace, processed);
+  addCompoundHeadForms(expanded, seenKeys, trace, processed);
   addGenusVernacular(subjectTaxon, expanded, seenKeys, trace, processed);
 
   return expanded;

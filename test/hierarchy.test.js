@@ -215,6 +215,22 @@ const TESTS = [
     ownId: 'Q2074094',
     expected: 'life/eukaryota/plantae/tracheophytes/spermatophytes/angiosperms/eudicots/rosids/fabales/fabaceae/amorpha',
   },
+  {
+    name: 'dicranum scoparium (moss lineage keeps bryopsida/dicranales/dicranaceae, subclass skipped)',
+    ancestors: [
+      { id: 'Q756', label: 'plant', rankLabel: 'kingdom' },
+      { id: 'Q192154', label: 'Embryophyta', rankLabel: 'superdivision' },
+      { id: 'Q25347', label: 'moss', rankLabel: 'division' },
+      { id: 'Q831482', label: 'Bryopsida', rankLabel: 'class' },
+      { id: 'Q140317', label: 'Dicranidae', rankLabel: 'subclass' },
+      { id: 'Q141514', label: 'Dicranales', rankLabel: 'order' },
+      { id: 'Q150337', label: 'Dicranaceae', rankLabel: 'family' },
+      { id: 'Q140965', label: 'Dicranum', rankLabel: 'genus' },
+      { id: 'Q731278', label: 'Dicranum scoparium', rankLabel: 'species' },
+    ],
+    ownId: 'Q731278',
+    expected: 'life/eukaryota/plantae/bryophyta/bryopsida/dicranales/dicranaceae/dicranum',
+  },
 ];
 
 for (const { name, ancestors, ownId, expected } of TESTS) {
